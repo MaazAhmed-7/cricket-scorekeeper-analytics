@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CrickAnalytics - Match Analytics & Insights Dashboard</title>
+  
+  <!-- SEO & Meta -->
+  <meta name="description" content="Professional client-side cricket scorekeeper with real-time analytics, run-rate charts, strike rate comparisons, and auto-player of the match calculation.">
+  
+  <!-- Google Fonts & FontAwesome -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <!-- App Styling -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header & Live Scoreboard Banner -->
+    <header class="app-header">
+      <div class="header-brand">
+        <i class="fa-solid fa-cricket-bat-ball brand-icon"></i>
+        <div>
+          <h1>CrickAnalytics</h1>
+          <span class="tagline">Real-Time Cricket Scorekeeper & Visual Insights</span>
+        </div>
+      </div>
+      <div class="match-meta-pill" id="matchMetaTitle">
+        <span class="live-dot"></span> <span id="matchTitleText">India vs Australia - T20 Final</span>
+      </div>
+    </header>
+
+    <!-- Scoreboard Hero Card -->
+    <section class="hero-scoreboard">
+      <div class="team-score-card">
+        <div class="team-info">
+          <h2 id="battingTeamName">India</h2>
+          <span class="batting-tag">BATTING 1ST INNINGS</span>
+        </div>
+        <div class="main-score">
+          <div class="runs-wickets">
+            <span id="scoreRuns">0</span><span class="score-slash">/</span><span id="scoreWickets">0</span>
+          </div>
+          <div class="overs-container">
+            <span class="overs-label">OVERS</span>
+            <span id="scoreOvers" class="overs-digits">0.0</span>
+            <span class="total-overs">/ <span id="scoreTotalOvers">20</span></span>
+          </div>
+        </div>
+        <div class="rates-container">
+          <div class="rate-badge">
+            <span class="rate-label">CRR</span>
+            <span id="currentRunRate" class="rate-val">0.00</span>
+          </div>
+          <div class="rate-badge" id="rrrBadge" style="display: none;">
+            <span class="rate-label">RRR</span>
+            <span id="requiredRunRate" class="rate-val">0.00</span>
+          </div>
+          <div class="rate-badge">
+            <span class="rate-label">EXTRAS</span>
+            <span id="scoreExtras" class="rate-val">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Match Control Actions -->
+      <div class="hero-actions">
+        <button class="btn btn-outline btn-sm" id="btnLoadDemo">
+          <i class="fa-solid fa-bolt"></i> Load Sample Match
+        </button>
+        <button class="btn btn-outline btn-sm btn-danger-outline" id="btnResetMatch">
+          <i class="fa-solid fa-rotate-left"></i> Reset Match
+        </button>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="main-tabs">
+      <button class="tab-btn active" data-tab="tabScoring">
+        <i class="fa-solid fa-gamepad"></i> Live Scoring
+      </button>
+      <button class="tab-btn" data-tab="tabScorecard">
+        <i class="fa-solid fa-table-list"></i> Scorecard & Overs
+      </button>
+      <button class="tab-btn highlight-tab" data-tab="tabInsights">
+        <i class="fa-solid fa-chart-line"></i> Insights & Analytics
+      </button>
+      <button class="tab-btn" data-tab="tabSetup">
+        <i class="fa-solid fa-sliders"></i> Match Setup
+      </button>
+    </nav>
+
+    <!-- Tab 1: Live Scoring -->
+    <main class="tab-content active" id="tabScoring">
+      <div class="scoring-grid">
+        <!-- Current On-Field Players -->
+        <div class="card player-status-card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-user-gear"></i> On-Field Players</h3>
+            <button class="btn btn-xs btn-outline" id="btnChangePlayers"><i class="fa-solid fa-pen"></i> Edit</button>
+          </div>
+          <div class="field-players-grid">
+            <div class="player-box striker-box">
+              <div class="player-role"><i class="fa-solid fa-star"></i> Striker</div>
+              <div class="player-name" id="strikerName">Selecting...</div>
+              <div class="player-stats">
+                <span id="strikerRuns">0</span> runs (<span id="strikerBalls">0</span>b)
+                <span class="boundary-count">[4s: <span id="strikerFours">0</span>, 6s: <span id="strikerSixes">0</span>]</span>
+              </div>
+            </div>
+
+            <div class="player-box non-striker-box">
+              <div class="player-role">Non-Striker</div>
+              <div class="player-name" id="nonStrikerName">Selecting...</div>
+              <div class="player-stats">
+                <span id="nonStrikerRuns">0</span> runs (<span id="nonStrikerBalls">0</span>b)
+                <span class="boundary-count">[4s: <span id="nonStrikerFours">0</span>, 6s: <span id="nonStrikerSixes">0</span>]</span>
+              </div>
+            </div>
+
+            <div class="player-box bowler-box">
+              <div class="player-role"><i class="fa-solid fa-baseball"></i> Bowler</div>
+              <div class="player-name" id="bowlerName">Selecting...</div>
+              <div class="player-stats">
+                <span id="bowlerWickets">0</span>/<span id="bowlerRuns">0</span> (<span id="bowlerOvers">0.0</span> ov)
+                <span class="econ-tag">Econ: <span id="bowlerEcon">0.00</span></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Current Partnership Bar -->
+          <div class="partnership-mini-bar">
+            <span>Current Partnership: <strong id="currentPartnershipText">0 runs (0 balls)</strong></span>
+          </div>
+        </div>
+
+        <!-- Over Timeline pill display -->
+        <div class="card over-timeline-card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-clock-rotate-left"></i> Current Over Balls</h3>
+            <span class="over-num-badge">Over <span id="currentOverNumDisplay">1</span></span>
+          </div>
+          <div class="ball-pills-container" id="currentOverPills">
+            <span class="empty-pill-msg">No balls bowled in this over yet</span>
+          </div>
+        </div>
+
+        <!-- Ball Recording Console -->
+        <div class="card scoring-console-card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-circle-dot"></i> Record Ball</h3>
+            <button class="btn btn-sm btn-danger" id="btnUndoBall"><i class="fa-solid fa-rotate-left"></i> Undo Ball</button>
+          </div>
+
+          <!-- Run Buttons -->
+          <div class="console-section">
+            <label>Runs Scored:</label>
+            <div class="run-buttons-grid">
+              <button class="btn-run run-0" data-runs="0">0</button>
+              <button class="btn-run run-1" data-runs="1">1</button>
+              <button class="btn-run run-2" data-runs="2">2</button>
+              <button class="btn-run run-3" data-runs="3">3</button>
+              <button class="btn-run run-4" data-runs="4">4</button>
+              <button class="btn-run run-6" data-runs="6">6</button>
+            </div>
+          </div>
+
+          <!-- Extras & Wicket Controls -->
+          <div class="console-section">
+            <label>Extras & Events:</label>
+            <div class="extras-buttons-grid">
+              <button class="btn-extra" id="btnWide"><i class="fa-solid fa-plus"></i> Wide</button>
+              <button class="btn-extra" id="btnNoBall"><i class="fa-solid fa-exclamation"></i> No Ball</button>
+              <button class="btn-extra" id="btnBye">Bye</button>
+              <button class="btn-extra" id="btnLegBye">Leg Bye</button>
+              <button class="btn-wicket" id="btnWicketModal"><i class="fa-solid fa-skull"></i> WICKET</button>
+            </div>
+          </div>
+
+          <!-- Quick Utilities -->
+          <div class="console-utilities">
+            <button class="btn btn-outline btn-sm" id="btnSwapStrike"><i class="fa-solid fa-arrows-rotate"></i> Swap Strike</button>
+            <button class="btn btn-outline btn-sm" id="btnEndOver"><i class="fa-solid fa-flag-checkered"></i> Finish Over</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Tab 2: Full Scorecard & Overs -->
+    <section class="tab-content" id="tabScorecard">
+      <div class="scorecard-container">
+        <!-- Batting Table Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-list-ol"></i> Batting Scorecard - <span id="scBattingTeam">Team</span></h3>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table" id="tableBatting">
+              <thead>
+                <tr>
+                  <th>Batsman</th>
+                  <th>Dismissal</th>
+                  <th>Runs</th>
+                  <th>Balls</th>
+                  <th>4s</th>
+                  <th>6s</th>
+                  <th>S/R</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Dynamic Rows -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Bowling Table Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-baseball"></i> Bowling Analysis</h3>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table" id="tableBowling">
+              <thead>
+                <tr>
+                  <th>Bowler</th>
+                  <th>Overs</th>
+                  <th>Maidens</th>
+                  <th>Runs</th>
+                  <th>Wickets</th>
+                  <th>Econ</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Dynamic Rows -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Fall of Wickets & Overs Breakdown Grid -->
+        <div class="scorecard-split-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-skull-crossbones"></i> Fall of Wickets</h3>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table" id="tableFOW">
+                <thead>
+                  <tr>
+                    <th>Wkt</th>
+                    <th>Score</th>
+                    <th>Over</th>
+                    <th>Batsman</th>
+                    <th>Partnership</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Dynamic Rows -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-bars-staggered"></i> Over-by-Over History</h3>
+            </div>
+            <div class="overs-list-container" id="oversHistoryList">
+              <!-- Dynamic Overs breakdown -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Insights & Analytics Dashboard -->
+    <section class="tab-content" id="tabInsights">
+      <!-- Top Spotlight: Player of the Match & Performers -->
+      <div class="potm-spotlight-card card">
+        <div class="potm-header">
+          <div class="potm-badge"><i class="fa-solid fa-trophy"></i> PLAYER OF THE MATCH</div>
+          <span class="potm-subtext">Auto-calculated based on match performance ratings</span>
+        </div>
+        <div class="potm-body" id="potmCardBody">
+          <div class="potm-empty-state">
+            <i class="fa-solid fa-chart-pie"></i>
+            <p>Start recording balls or load sample data to unlock Player of the Match auto-calculation!</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Analytics Charts Grid -->
+      <div class="insights-grid">
+        <!-- Chart 1: Over vs Runs & Cumulative Run Rate -->
+        <div class="card chart-card full-width-chart">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-chart-column"></i> Over-by-Over Runs & Cumulative Run Rate</h3>
+            <span class="chart-subtitle">Bar: Runs per over | Line: Cumulative Run Rate</span>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="chartRunRate"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 2: Wicket Timeline -->
+        <div class="card chart-card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-timeline"></i> Wicket Timeline</h3>
+            <span class="chart-subtitle">Wickets fallen over match progression</span>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="chartWicketTimeline"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 3: Batsman Strike Rate Comparison -->
+        <div class="card chart-card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-bolt"></i> Batsman Strike Rate Comparison</h3>
+            <span class="chart-subtitle">Strike Rate (Runs / Balls * 100)</span>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="chartBatsmanSR"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 4: Bowler Economy Rate Comparison -->
+        <div class="card chart-card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-gauge-high"></i> Bowler Economy Rate</h3>
+            <span class="chart-subtitle">Runs conceded per over (Lower is better)</span>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="chartBowlerEcon"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 5: Partnership Runs -->
+        <div class="card chart-card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-users"></i> Partnership Breakdown</h3>
+            <span class="chart-subtitle">Runs scored between consecutive wickets</span>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="chartPartnerships"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 6: Batsman Runs Progression over time -->
+        <div class="card chart-card full-width-chart">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-arrow-trend-up"></i> Batsman Runs Progression</h3>
+            <span class="chart-subtitle">Runs progression over balls faced</span>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="chartBatsmanProgression"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Match Setup & Config -->
+    <section class="tab-content" id="tabSetup">
+      <div class="setup-container">
+        <div class="card setup-card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-gear"></i> Match Settings</h3>
+          </div>
+          <form id="formMatchSetup">
+            <div class="form-group">
+              <label for="inputMatchTitle">Match Title</label>
+              <input type="text" id="inputMatchTitle" class="form-control" value="India vs Australia - T20 Final" required>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="inputTeam1">Batting Team Name</label>
+                <input type="text" id="inputTeam1" class="form-control" value="India" required>
+              </div>
+              <div class="form-group">
+                <label for="inputTeam2">Bowling Team Name</label>
+                <input type="text" id="inputTeam2" class="form-control" value="Australia" required>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="inputTotalOvers">Total Match Overs</label>
+                <input type="number" id="inputTotalOvers" class="form-control" min="1" max="50" value="20" required>
+              </div>
+              <div class="form-group">
+                <label for="inputTarget">Target Score (Optional)</label>
+                <input type="number" id="inputTarget" class="form-control" placeholder="Leave empty for 1st Innings">
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save & Apply Setup</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card setup-card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-users"></i> Add Custom Squad Players</h3>
+          </div>
+          <div class="squad-form-grid">
+            <div class="form-group">
+              <label for="inputNewBatsman">Add Batsman Name</label>
+              <div class="input-with-btn">
+                <input type="text" id="inputNewBatsman" class="form-control" placeholder="e.g. Hardik Pandya">
+                <button class="btn btn-secondary" id="btnAddBatsman"><i class="fa-solid fa-plus"></i></button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="inputNewBowler">Add Bowler Name</label>
+              <div class="input-with-btn">
+                <input type="text" id="inputNewBowler" class="form-control" placeholder="e.g. Jasprit Bumrah">
+                <button class="btn btn-secondary" id="btnAddBowler"><i class="fa-solid fa-plus"></i></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Modal: Wicket Details -->
+    <div class="modal-backdrop" id="modalWicket">
+      <div class="modal-box">
+        <div class="modal-header">
+          <h3><i class="fa-solid fa-skull"></i> Record Wicket Details</h3>
+          <button class="modal-close" id="btnCloseWicketModal">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="selectOutBatsman">Batsman Dismissed</label>
+            <select id="selectOutBatsman" class="form-control">
+              <!-- Striker or NonStriker -->
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="selectDismissalType">Dismissal Type</label>
+            <select id="selectDismissalType" class="form-control">
+              <option value="Bowled">Bowled</option>
+              <option value="Caught">Caught</option>
+              <option value="LBW">LBW</option>
+              <option value="Run Out">Run Out</option>
+              <option value="Stumped">Stumped</option>
+              <option value="Hit Wicket">Hit Wicket</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="inputFielder">Fielder Name (Optional)</label>
+            <input type="text" id="inputFielder" class="form-control" placeholder="e.g. Steve Smith">
+          </div>
+          <div class="form-group">
+            <label for="inputNextBatsman">Incoming Next Batsman Name</label>
+            <input type="text" id="inputNextBatsman" class="form-control" placeholder="e.g. Hardik Pandya">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" id="btnCancelWicket">Cancel</button>
+          <button class="btn btn-danger" id="btnConfirmWicket">Confirm Wicket</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Change On-Field Players -->
+    <div class="modal-backdrop" id="modalPlayers">
+      <div class="modal-box">
+        <div class="modal-header">
+          <h3><i class="fa-solid fa-user-plus"></i> Select Active Players</h3>
+          <button class="modal-close" id="btnClosePlayersModal">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="inputStrikerName">Striker Name</label>
+            <input type="text" id="inputStrikerName" class="form-control">
+          </div>
+          <div class="form-group">
+            <label for="inputNonStrikerName">Non-Striker Name</label>
+            <input type="text" id="inputNonStrikerName" class="form-control">
+          </div>
+          <div class="form-group">
+            <label for="inputBowlerName">Current Bowler Name</label>
+            <input type="text" id="inputBowlerName" class="form-control">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" id="btnCancelPlayers">Cancel</button>
+          <button class="btn btn-primary" id="btnSavePlayers">Save Players</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>&copy; 2026 CrickAnalytics Scorekeeper & Dashboard. Built with HTML, CSS, Vanilla JS & Chart.js.</p>
+    </footer>
+  </div>
+
+  <!-- App Script -->
+  <script src="app.js"></script>
+</body>
+</html>
